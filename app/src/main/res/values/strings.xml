@@ -1,0 +1,65 @@
+<resources>
+    <string name="app_name">CSC Hisab</string>
+    <string name="welcome_title">CSC Center Daily Hisab</string>
+    <string name="welcome_subtitle">Roz ka kaam, cash galla, CSC wallet, kharch aur customer baki — sab ek jagah safe cloud backup ke saath.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="feature_cashbook_title">Daily Cash &amp; UPI Hisab</string>
+    <string name="feature_cashbook_desc">Nagad, UPI aur Bank payment ka alag-alag live tally.</string>
+    <string name="feature_wallet_title">CSC Wallet &amp; Net Kamai</string>
+    <string name="feature_wallet_desc">Portal fee minus karke har service ka asli profit dekhein.</string>
+    <string name="feature_udhaar_title">Customer Baki / Udhaar</string>
+    <string name="feature_udhaar_desc">Pending payment track karein aur 1 tap mein jama karein.</string>
+
+    <string name="tab_today">Daily Hisab</string>
+    <string name="tab_udhaar">Baki / Udhaar</string>
+    <string name="tab_reports">Report</string>
+    <string name="tab_center">Center</string>
+
+    <string name="net_profit_label">Net Kamai (Profit)</string>
+    <string name="gross_collection_label">Total Collection</string>
+    <string name="portal_cost_label">Portal / Wallet Fee</string>
+    <string name="expenses_label">Shop Kharch</string>
+    <string name="cash_in_hand_label">Cash Galla</string>
+    <string name="upi_bank_label">UPI / Bank</string>
+    <string name="wallet_est_label">CSC Wallet</string>
+    <string name="pending_baki_label">Aaj Baki</string>
+
+    <string name="add_entry">Entry Jodein</string>
+    <string name="edit_entry">Entry Edit Karein</string>
+    <string name="opening_balance_cta">Opening / Closing Tally</string>
+    <string name="day_closed_badge">Hisab Closed</string>
+    <string name="day_open_badge">Hisab Open</string>
+
+    <string name="empty_day_title">Aaj ki koi entry nahi hai</string>
+    <string name="empty_day_subtitle">Niche + button dabakar pehli service, kharch ya wallet top-up record karein.</string>
+    <string name="empty_udhaar_title">Koi Baki / Udhaar pending nahi</string>
+    <string name="empty_udhaar_subtitle">Sabhi customers ka hisab clear hai. Baki rakhne par entries yahan dikhengi.</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_income">Services</string>
+    <string name="filter_expense">Kharch</string>
+    <string name="filter_wallet">Wallet</string>
+    <string name="filter_udhaar">Baki</string>
+
+    <string name="action_save">Save Hisab</string>
+    <string name="action_update">Update Entry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_settle_now">Baki Jama Karein</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_share_summary">Share Daily Report</string>
+
+    <string name="search_placeholder">Customer, service ya receipt no. khojein…</string>
+    <string name="cd_prev_day">Previous day</string>
+    <string name="cd_next_day">Next day</string>
+    <string name="cd_select_date">Choose date</string>
+    <string name="cd_add_entry">Add new hisab entry</string>
+    <string name="cd_welcome_hero">CSC Center ledger desk illustration</string>
+    <string name="cd_close_dialog">Close dialog</string>
+    <string name="cd_delete_entry">Delete entry</string>
+    <string name="cd_edit_entry">Edit entry</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_share_report">Share daily report summary</string>
+</resources>

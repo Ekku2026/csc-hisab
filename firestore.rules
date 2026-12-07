@@ -1,0 +1,244 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidAmount(val) {
+      return val is number && val >= 0 && val <= 10000000;
+    }
+
+    function isValidTimestampBound(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidCenterProfile(data, expectedUserId) {
+      return data.userId is string &&
+             data.userId == expectedUserId &&
+             data.userId == request.auth.uid &&
+             data.centerName is string &&
+             data.centerName.size() >= 1 &&
+             data.centerName.size() <= 80 &&
+             data.operatorName is string &&
+             data.operatorName.size() >= 1 &&
+             data.operatorName.size() <= 80 &&
+             (!('cscId' in data) || data.cscId == null || (data.cscId is string && data.cscId.size() <= 40)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidHisabEntry(data, expectedUserId) {
+      return data.userId is string &&
+             data.userId == expectedUserId &&
+             data.userId == request.auth.uid &&
+             isValidDateKey(data.dateKey) &&
+             data.entryType is string &&
+             data.entryType in ['SERVICE_INCOME', 'EXPENSE', 'WALLET_TOPUP', 'UDHAAR_RECOVERY'] &&
+             data.serviceCategory is string &&
+             data.serviceCategory.size() >= 1 &&
+             data.serviceCategory.size() <= 50 &&
+             isValidAmount(data.amount) &&
+             isValidAmount(data.portalCost) &&
+             isValidAmount(data.receivedAmount) &&
+             data.receivedAmount <= data.amount &&
+             data.paymentMode is string &&
+             data.paymentMode in ['CASH', 'UPI', 'BANK', 'UDHAAR'] &&
+             data.settled is bool &&
+             (!('customerName' in data) || data.customerName == null || (data.customerName is string && data.customerName.size() <= 80)) &&
+             (!('customerPhone' in data) || data.customerPhone == null || (data.customerPhone is string && data.customerPhone.size() <= 20)) &&
+             (!('referenceNo' in data) || data.referenceNo == null || (data.referenceNo is string && data.referenceNo.size() <= 60)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 300)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    function isValidDailyClosing(data, expectedUserId, expectedDateKey) {
+      return data.userId is string &&
+             data.userId == expectedUserId &&
+             data.userId == request.auth.uid &&
+             isValidDateKey(data.dateKey) &&
+             data.dateKey == expectedDateKey &&
+             isValidAmount(data.openingCash) &&
+             isValidAmount(data.openingWallet) &&
+             data.closed is bool &&
+             (!('closingNote' in data) || data.closingNote == null || (data.closingNote is string && data.closingNote.size() <= 300)) &&
+             isValidTimestampBound(data.createdAt) &&
+             isValidTimestampBound(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'centerName', 'operatorName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'centerName', 'operatorName', 'cscId', 'createdAt', 'updatedAt']) &&
+                       isValidCenterProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidCenterProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'centerName',
+                         'operatorName',
+                         'cscId',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Daily Hisab Entries Subcollection
+      match /entries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId',
+                           'dateKey',
+                           'entryType',
+                           'serviceCategory',
+                           'amount',
+                           'portalCost',
+                           'receivedAmount',
+                           'paymentMode',
+                           'settled',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId',
+                           'dateKey',
+                           'entryType',
+                           'serviceCategory',
+                           'amount',
+                           'portalCost',
+                           'receivedAmount',
+                           'paymentMode',
+                           'settled',
+                           'customerName',
+                           'customerPhone',
+                           'referenceNo',
+                           'notes',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         isValidHisabEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidHisabEntry(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Settle pending Baki / Udhaar payment
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'receivedAmount',
+                             'paymentMode',
+                             'settled',
+                             'notes',
+                             'updatedAt'
+                           ]) ||
+                           // Action: Edit full transaction details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'dateKey',
+                             'entryType',
+                             'serviceCategory',
+                             'amount',
+                             'portalCost',
+                             'receivedAmount',
+                             'paymentMode',
+                             'settled',
+                             'customerName',
+                             'customerPhone',
+                             'referenceNo',
+                             'notes',
+                             'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      // Daily Opening Cash/Wallet & Day Closing Subcollection
+      match /dailyClosings/{dateKey} {
+        allow get: if isOwner(userId) && isValidDateKey(dateKey);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         incoming().keys().hasAll([
+                           'userId',
+                           'dateKey',
+                           'openingCash',
+                           'openingWallet',
+                           'closed',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId',
+                           'dateKey',
+                           'openingCash',
+                           'openingWallet',
+                           'closed',
+                           'closingNote',
+                           'createdAt',
+                           'updatedAt'
+                         ]) &&
+                         isValidDailyClosing(incoming(), userId, dateKey);
+
+        allow update: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         isValidDailyClosing(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'openingCash',
+                           'openingWallet',
+                           'closed',
+                           'closingNote',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+      }
+    }
+  }
+}

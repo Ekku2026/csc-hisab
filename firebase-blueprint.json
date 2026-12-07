@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "CenterProfile": {
+      "title": "CenterProfile",
+      "description": "CSC center operator profile and center metadata stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching document path."
+        },
+        "centerName": {
+          "type": "string",
+          "description": "Name of the CSC center or Jan Seva Kendra."
+        },
+        "operatorName": {
+          "type": "string",
+          "description": "Name of the CSC VLE operator."
+        },
+        "cscId": {
+          "type": "string",
+          "description": "Optional CSC VLE registration ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "centerName", "operatorName", "createdAt", "updatedAt"]
+    },
+    "HisabEntry": {
+      "title": "HisabEntry",
+      "description": "A single CSC daily accounting record covering customer service income, portal wallet fee, shop expense, wallet top-up, or udhaar recovery.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this entry."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local business date in YYYY-MM-DD format."
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["SERVICE_INCOME", "EXPENSE", "WALLET_TOPUP", "UDHAAR_RECOVERY"],
+          "description": "Type of ledger transaction."
+        },
+        "serviceCategory": {
+          "type": "string",
+          "description": "CSC service or expense category label (e.g., PAN Card, Aadhaar, Paper & Ink)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Total billed amount (for service) or total expense/top-up/recovery amount in INR."
+        },
+        "portalCost": {
+          "type": "number",
+          "description": "CSC Digital Seva portal/wallet deduction in INR for service income entries."
+        },
+        "receivedAmount": {
+          "type": "number",
+          "description": "Amount paid by customer immediately; difference from amount is pending Baki/Udhaar."
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["CASH", "UPI", "BANK", "UDHAAR"],
+          "description": "Payment method used for the entry."
+        },
+        "settled": {
+          "type": "boolean",
+          "description": "Whether the entry is fully settled (no pending customer Baki/Udhaar)."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Optional customer or party name."
+        },
+        "customerPhone": {
+          "type": "string",
+          "description": "Optional customer phone number."
+        },
+        "referenceNo": {
+          "type": "string",
+          "description": "Optional application, receipt, or acknowledgement number."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional remarks about the transaction."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "entryType",
+        "serviceCategory",
+        "amount",
+        "portalCost",
+        "receivedAmount",
+        "paymentMode",
+        "settled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyClosing": {
+      "title": "DailyClosing",
+      "description": "Daily opening cashbox (Galla) and CSC wallet balances plus daily closing note keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID owning this daily closing record."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local business date in YYYY-MM-DD format matching document ID."
+        },
+        "openingCash": {
+          "type": "number",
+          "description": "Morning opening cash balance in shop galla (INR)."
+        },
+        "openingWallet": {
+          "type": "number",
+          "description": "Morning opening CSC Digital Seva wallet balance (INR)."
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "Whether the operator marked this day's hisab as verified/closed."
+        },
+        "closingNote": {
+          "type": "string",
+          "description": "Optional end-of-day tally note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "openingCash",
+        "openingWallet",
+        "closed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CenterProfile" },
+      "description": "Per-user CSC center profile and operator settings."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/HisabEntry" },
+      "description": "Per-user CSC daily hisab transactions (services, expenses, wallet top-ups, udhaar recoveries)."
+    },
+    "/users/{userId}/dailyClosings/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyClosing" },
+      "description": "Per-user daily opening cash/wallet balances and end-of-day reconciliation notes."
+    }
+  }
+}

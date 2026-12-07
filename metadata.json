@@ -1,0 +1,6 @@
+{
+  "name": "CSC Hisab",
+  "description": "Daily accounts, cashbook, CSC wallet, and service ledger for CSC center operators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
